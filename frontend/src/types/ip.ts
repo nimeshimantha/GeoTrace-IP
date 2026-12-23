@@ -1,3 +1,5 @@
+export type RiskLevel = "Low" | "Medium" | "High" | "Critical";
+
 export interface NormalizedIpData {
   ip: string;
   query: string;
@@ -24,6 +26,72 @@ export interface NormalizedIpData {
   cached: boolean;
 }
 
+export interface AbuseIpDbData {
+  configured: boolean;
+  abuse_confidence_score: number | null;
+  total_reports: number | null;
+  is_tor: boolean | null;
+  usage_type: string | null;
+  last_reported_at: string | null;
+}
+
+export interface ThreatIntelData {
+  ip: string;
+  indexed: boolean;
+  ports: number[];
+  risky_ports: number[];
+  vulns: string[];
+  hostnames: string[];
+  cpes: string[];
+  tags: string[];
+  abuseipdb: AbuseIpDbData;
+  risk_score: number;
+  risk_level: RiskLevel;
+  risk_factors: string[];
+  cached: boolean;
+}
+
+export interface RdapEvent {
+  action: string;
+  date: string;
+}
+
+export interface RdapData {
+  available: boolean;
+  network_name: string | null;
+  handle: string | null;
+  cidr: string | null;
+  status: string[];
+  abuse_email: string | null;
+  registration_date: string | null;
+  last_changed_date: string | null;
+  events: RdapEvent[];
+}
+
+export interface DnsRecordsData {
+  domain: string | null;
+  a: string[];
+  aaaa: string[];
+  mx: string[];
+  ns: string[];
+  txt: string[];
+}
+
+export interface NetworkDiagnosticsData {
+  ip: string;
+  ptr_hostname: string | null;
+  rdap: RdapData;
+  dns_records: DnsRecordsData | null;
+  cached: boolean;
+}
+
+export interface FullIntelResponse {
+  geo: NormalizedIpData;
+  threat: ThreatIntelData;
+  network: NetworkDiagnosticsData;
+  provider_chain: string[];
+}
+
 export interface BulkLookupRequest {
   targets: string[];
 }
@@ -45,6 +113,9 @@ export interface BulkLookupResponse {
 export interface HealthResponse {
   status: string;
   provider: "ipwho" | "ip-api";
+  provider_chain: string[];
+  abuseipdb_enabled: boolean;
+  rate_limit: string;
   cache_size: number;
   cache_max_size: number;
   cache_ttl_seconds: number;

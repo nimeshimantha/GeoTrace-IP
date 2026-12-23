@@ -7,18 +7,20 @@ import {
   FileJson,
   Layers,
   Loader2,
+  Radar,
   X,
   XCircle,
 } from "lucide-react";
 import { ApiError, bulkLookup } from "@/lib/api";
 import { downloadBulkCsv, downloadJson } from "@/lib/export";
-import type { BulkLookupResponse } from "@/types/ip";
+import type { BulkLookupResponse, NormalizedIpData } from "@/types/ip";
 import { ErrorBanner } from "@/components/ErrorBanner";
 
 interface BulkLookupModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectIp?: (ip: string) => void;
+  onPlotAll?: (targets: NormalizedIpData[]) => void;
 }
 
 const SAMPLE_TARGETS = "1.1.1.1\n8.8.8.8\ngithub.com\n9.9.9.9";
@@ -27,6 +29,7 @@ export function BulkLookupModal({
   isOpen,
   onClose,
   onSelectIp,
+  onPlotAll,
 }: BulkLookupModalProps) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -163,6 +166,26 @@ export function BulkLookupModal({
                   <strong className="text-rose-400">{response.failed}</strong>{" "}
                   failed
                 </span>
+
+                {onPlotAll && response.succeeded > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const valid = response.results
+                        .filter(
+                          (item): item is { query: string; success: true; data: NormalizedIpData; error: null } =>
+                            item.success && item.data !== null
+                        )
+                        .map((item) => item.data);
+                      onPlotAll(valid);
+                      onClose();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/25"
+                  >
+                    <Radar className="h-3.5 w-3.5" />
+                    <span>Plot All on Map</span>
+                  </button>
+                )}
 
                 <button
                   type="button"

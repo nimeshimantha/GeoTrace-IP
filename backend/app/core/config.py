@@ -14,14 +14,16 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    app_name: str = "GeoTrace IP Intelligence API"
-    app_version: str = "1.0.0"
+    app_name: str = "GeoTrace IP Threat Intelligence API"
+    app_version: str = "2.0.0"
 
     ipwho_api_key: str = Field(default="", validation_alias="IPWHO_API_KEY")
+    abuseipdb_api_key: str = Field(default="", validation_alias="ABUSEIPDB_API_KEY")
     allowed_origins: str = Field(
         default="http://localhost:3000,http://127.0.0.1:3000",
         validation_alias=AliasChoices("ALLOWED_ORIGINS", "CORS_ORIGINS"),
     )
+    rate_limit: str = Field(default="30/minute", validation_alias="RATE_LIMIT")
 
     cache_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
     cache_max_size: int = Field(default=1024, ge=32, le=10000)
@@ -36,6 +38,10 @@ class Settings(BaseSettings):
     @property
     def active_provider(self) -> str:
         return "ipwho" if self.ipwho_api_key.strip() else "ip-api"
+
+    @property
+    def abuseipdb_enabled(self) -> bool:
+        return bool(self.abuseipdb_api_key.strip())
 
 
 @lru_cache

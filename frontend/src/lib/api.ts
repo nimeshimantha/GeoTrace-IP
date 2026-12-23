@@ -1,6 +1,7 @@
 import type {
   BulkLookupResponse,
   ErrorResponse,
+  FullIntelResponse,
   HealthResponse,
   NormalizedIpData,
 } from "@/types/ip";
@@ -67,6 +68,11 @@ export function getHealth(): Promise<HealthResponse> {
 export function lookupIp(target: string): Promise<NormalizedIpData> {
   const params = new URLSearchParams({ target });
   return request<NormalizedIpData>(`/api/lookup?${params.toString()}`);
+}
+
+export function fetchIntel(target: string): Promise<FullIntelResponse> {
+  const params = new URLSearchParams({ target });
+  return request<FullIntelResponse>(`/api/intel?${params.toString()}`);
 }
 
 export function getMyIp(): Promise<NormalizedIpData> {

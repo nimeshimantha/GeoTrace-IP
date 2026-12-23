@@ -8,10 +8,18 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { Header } from "@/components/Header";
 import { HistoryChips } from "@/components/HistoryChips";
 import { IpDetailsCard } from "@/components/IpDetailsCard";
+import type { MapOrigin } from "@/components/IpMap";
+import { NetworkDiagnosticsPanel } from "@/components/NetworkDiagnosticsPanel";
 import { SearchBar } from "@/components/SearchBar";
+import { ThreatIntelPanel } from "@/components/ThreatIntelPanel";
 import { useIpHistory } from "@/hooks/useIpHistory";
-import { ApiError, getHealth, getMyIp, lookupIp } from "@/lib/api";
-import type { HealthResponse, NormalizedIpData } from "@/types/ip";
+import { ApiError, fetchIntel, getHealth, getMyIp } from "@/lib/api";
+import type {
+  HealthResponse,
+  NetworkDiagnosticsData,
+  NormalizedIpData,
+  ThreatIntelData,
+} from "@/types/ip";
 
 const IpMap = dynamic(
   () => import("@/components/IpMap").then((mod) => mod.IpMap),
@@ -32,7 +40,13 @@ export default function HomePage() {
     "checking" | "online" | "offline"
   >("checking");
   const [ipData, setIpData] = useState<NormalizedIpData | null>(null);
+  const [origin, setOrigin] = useState<MapOrigin | null>(null);
+  const [plottedTargets, setPlottedTargets] = useState<NormalizedIpData[]>([]);
+  const [threat, setThreat] = useState<ThreatIntelData | null>(null);
+  const [network, setNetwork] = useState<NetworkDiagnosticsData | null>(null);
+  const [providerChain, setProviderChain] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [intelLoading, setIntelLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
 
@@ -51,20 +65,26 @@ export default function HomePage() {
   const handleLookup = useCallback(
     async (target: string) => {
       setLoading(true);
+      setIntelLoading(true);
       setError(null);
+      setPlottedTargets([]);
       try {
-        const result = await lookupIp(target);
-        setIpData(result);
-        addEntry(result);
+        const intel = await fetchIntel(target);
+        setIpData(intel.geo);
+        setThreat(intel.threat);
+        setNetwork(intel.network);
+        setProviderChain(intel.provider_chain);
+        addEntry(intel.geo);
         void refreshHealth();
       } catch (err) {
         setError(
           err instanceof ApiError
             ? err.message
-            : "An unexpected error occurred during IP lookup."
+            : "An unexpected error occurred during IP intelligence lookup."
         );
       } finally {
         setLoading(false);
+        setIntelLoading(false);
       }
     },
     [addEntry, refreshHealth]
@@ -72,12 +92,29 @@ export default function HomePage() {
 
   const handleMyIp = useCallback(async () => {
     setLoading(true);
+    setIntelLoading(true);
     setError(null);
+    setPlottedTargets([]);
     try {
       const result = await getMyIp();
       setIpData(result);
+      setOrigin({
+        lat: result.latitude,
+        lon: result.longitude,
+        label: result.ip,
+      });
       addEntry(result);
       void refreshHealth();
+
+      // Enrich the detected IP with Threat Intel & Network Diagnostics.
+      try {
+        const intel = await fetchIntel(result.ip);
+        setThreat(intel.threat);
+        setNetwork(intel.network);
+        setProviderChain(intel.provider_chain);
+      } catch {
+        // Keep base geolocation visible if enrichment fails transiently.
+      }
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -86,6 +123,7 @@ export default function HomePage() {
       );
     } finally {
       setLoading(false);
+      setIntelLoading(false);
     }
   }, [addEntry, refreshHealth]);
 
@@ -121,10 +159,28 @@ export default function HomePage() {
         {ipData ? (
           <div className="flex w-full flex-col gap-6">
             <div className="w-full">
-              <IpMap data={ipData} />
+              <IpMap
+                data={ipData}
+                origin={origin}
+                targets={plottedTargets}
+                onClearArcs={() => setPlottedTargets([])}
+              />
             </div>
             <div className="w-full">
               <IpDetailsCard data={ipData} />
+            </div>
+            <div className="w-full">
+              <ThreatIntelPanel
+                threat={threat}
+                loading={intelLoading}
+                providerChain={providerChain}
+              />
+            </div>
+            <div className="w-full">
+              <NetworkDiagnosticsPanel
+                network={network}
+                loading={intelLoading}
+              />
             </div>
           </div>
         ) : (
@@ -136,7 +192,7 @@ export default function HomePage() {
                   Resolving IP intelligence...
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Fetching geolocation, ASN, and network metadata
+                  Fetching geolocation, Shodan threat intel, and network diagnostics
                 </p>
               </>
             ) : (
@@ -157,7 +213,7 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-slate-800/70 py-4 text-center text-xs text-slate-500">
-        GeoTrace IP • 100% Free-Tier Intelligence Stack (FastAPI + Next.js + Leaflet)
+        GeoTrace IP • 100% Free-Tier Threat Intelligence &amp; OSINT Platform
       </footer>
 
       <BulkLookupModal
@@ -165,6 +221,9 @@ export default function HomePage() {
         onClose={() => setBulkOpen(false)}
         onSelectIp={(ip) => {
           void handleLookup(ip);
+        }}
+        onPlotAll={(targets) => {
+          setPlottedTargets(targets);
         }}
       />
     </div>

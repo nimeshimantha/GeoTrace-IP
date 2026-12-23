@@ -3,6 +3,9 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
+RiskLevel = Literal["Low", "Medium", "High", "Critical"]
+
+
 class NormalizedIpData(BaseModel):
     """Normalized IP intelligence payload independent of upstream provider."""
 
@@ -29,6 +32,84 @@ class NormalizedIpData(BaseModel):
     is_mobile: Optional[bool] = None
     provider: Literal["ipwho", "ip-api"]
     cached: bool = False
+
+
+class AbuseIpDbData(BaseModel):
+    """Optional AbuseIPDB reputation check details."""
+
+    configured: bool = False
+    abuse_confidence_score: Optional[int] = None
+    total_reports: Optional[int] = None
+    is_tor: Optional[bool] = None
+    usage_type: Optional[str] = None
+    last_reported_at: Optional[str] = None
+
+
+class ThreatIntelData(BaseModel):
+    """Combined Shodan InternetDB, optional AbuseIPDB, and computed risk summary."""
+
+    ip: str
+    indexed: bool = False
+    ports: list[int] = Field(default_factory=list)
+    risky_ports: list[int] = Field(default_factory=list)
+    vulns: list[str] = Field(default_factory=list)
+    hostnames: list[str] = Field(default_factory=list)
+    cpes: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    abuseipdb: AbuseIpDbData = Field(default_factory=AbuseIpDbData)
+    risk_score: int = Field(default=0, ge=0, le=100)
+    risk_level: RiskLevel = "Low"
+    risk_factors: list[str] = Field(default_factory=list)
+    cached: bool = False
+
+
+class RdapEvent(BaseModel):
+    action: str
+    date: str
+
+
+class RdapData(BaseModel):
+    """Summary extracted from free RDAP / WHOIS lookup."""
+
+    available: bool = False
+    network_name: Optional[str] = None
+    handle: Optional[str] = None
+    cidr: Optional[str] = None
+    status: list[str] = Field(default_factory=list)
+    abuse_email: Optional[str] = None
+    registration_date: Optional[str] = None
+    last_changed_date: Optional[str] = None
+    events: list[RdapEvent] = Field(default_factory=list)
+
+
+class DnsRecordsData(BaseModel):
+    """DNS record scan results when the queried target is a domain."""
+
+    domain: Optional[str] = None
+    a: list[str] = Field(default_factory=list)
+    aaaa: list[str] = Field(default_factory=list)
+    mx: list[str] = Field(default_factory=list)
+    ns: list[str] = Field(default_factory=list)
+    txt: list[str] = Field(default_factory=list)
+
+
+class NetworkDiagnosticsData(BaseModel):
+    """Reverse DNS (PTR), RDAP/WHOIS summary, and optional domain DNS records."""
+
+    ip: str
+    ptr_hostname: Optional[str] = None
+    rdap: RdapData = Field(default_factory=RdapData)
+    dns_records: Optional[DnsRecordsData] = None
+    cached: bool = False
+
+
+class FullIntelResponse(BaseModel):
+    """Full combined payload returned by GET /api/intel."""
+
+    geo: NormalizedIpData
+    threat: ThreatIntelData
+    network: NetworkDiagnosticsData
+    provider_chain: list[str] = Field(default_factory=list)
 
 
 class BulkLookupRequest(BaseModel):
@@ -59,6 +140,9 @@ class BulkLookupResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     provider: Literal["ipwho", "ip-api"]
+    provider_chain: list[str] = Field(default_factory=list)
+    abuseipdb_enabled: bool = False
+    rate_limit: str = "30/minute"
     cache_size: int
     cache_max_size: int
     cache_ttl_seconds: int
