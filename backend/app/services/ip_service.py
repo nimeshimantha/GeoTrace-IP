@@ -158,6 +158,12 @@ class IpService:
         version = "IPv4" if resolved_addr.version == 4 else "IPv6"
         return cleaned, str(resolved_addr), True, version
 
+    @staticmethod
+    def _is_incomplete(result: NormalizedIpData) -> bool:
+        has_zero_coords = result.latitude == 0.0 and result.longitude == 0.0
+        missing_location = not result.country or not result.city
+        return has_zero_coords or missing_location
+
     async def _fetch_ipwho(
         self,
         client: httpx.AsyncClient,
@@ -186,47 +192,101 @@ class IpService:
             raise IpLookupError(message, 502, "UPSTREAM_ERROR")
 
         data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+        geo = data.get("geoLocation") if isinstance(data.get("geoLocation"), dict) else data
         ip_value = str(data.get("ip") or target_ip or "")
         parsed = _parse_ip(ip_value)
         version: str = "IPv6" if (parsed and parsed.version == 6) else "IPv4"
 
         tz_info = data.get("timezone") if isinstance(data.get("timezone"), dict) else {}
-        tz_name = tz_info.get("id") or (data.get("timezone") if isinstance(data.get("timezone"), str) else None)
+        tz_name = (
+            tz_info.get("time_zone")
+            or tz_info.get("id")
+            or (data.get("timezone") if isinstance(data.get("timezone"), str) else None)
+        )
         tz_offset = tz_info.get("utc") or tz_info.get("abbr")
         if not tz_offset and isinstance(tz_info.get("offset"), int):
             tz_offset = _format_utc_offset(tz_info["offset"])
+        elif isinstance(tz_offset, str) and tz_offset and not tz_offset.upper().startswith("UTC") and (
+            tz_offset.startswith("+") or tz_offset.startswith("-")
+        ):
+            tz_offset = f"UTC{tz_offset}"
 
         conn = data.get("connection") if isinstance(data.get("connection"), dict) else {}
         security = data.get("security") if isinstance(data.get("security"), dict) else {}
 
-        asn_raw = conn.get("asn") or data.get("asn")
-        asn_str = f"AS{asn_raw}" if isinstance(asn_raw, int) else (str(asn_raw) if asn_raw else None)
+        asn_raw = conn.get("asn_number") or conn.get("asn") or data.get("asn_number") or data.get("asn")
+        if isinstance(asn_raw, int):
+            asn_str = f"AS{asn_raw}"
+        elif isinstance(asn_raw, str) and asn_raw.strip():
+            asn_token = asn_raw.strip()
+            asn_str = asn_token if asn_token.upper().startswith("AS") else f"AS{asn_token}"
+        else:
+            asn_str = None
 
-        lat = float(data.get("latitude") or data.get("lat") or 0.0)
-        lon = float(data.get("longitude") or data.get("lon") or 0.0)
+        lat_raw = geo.get("latitude") if geo.get("latitude") is not None else (
+            geo.get("lat") if geo.get("lat") is not None else (
+                data.get("latitude") if data.get("latitude") is not None else data.get("lat")
+            )
+        )
+        lon_raw = geo.get("longitude") if geo.get("longitude") is not None else (
+            geo.get("lon") if geo.get("lon") is not None else (
+                data.get("longitude") if data.get("longitude") is not None else data.get("lon")
+            )
+        )
+        lat = float(lat_raw) if lat_raw is not None else 0.0
+        lon = float(lon_raw) if lon_raw is not None else 0.0
+
+        is_proxy: Optional[bool]
+        if "is_proxy" in security:
+            is_proxy = bool(security["is_proxy"])
+        elif "proxy" in security:
+            is_proxy = bool(security["proxy"])
+        elif "isVpn" in security or "isTor" in security:
+            is_proxy = bool(security.get("isVpn") or security.get("isTor"))
+        else:
+            is_proxy = None
+
+        is_hosting: Optional[bool]
+        if "is_hosting" in security:
+            is_hosting = bool(security["is_hosting"])
+        elif "hosting" in security:
+            is_hosting = bool(security["hosting"])
+        else:
+            is_hosting = None
+
+        conn_type = conn.get("connection_type")
+        is_mobile: Optional[bool]
+        if "is_mobile" in security:
+            is_mobile = bool(security["is_mobile"])
+        elif "mobile" in security:
+            is_mobile = bool(security["mobile"])
+        elif isinstance(conn_type, str) and conn_type:
+            is_mobile = conn_type.lower() in {"cellular", "mobile"}
+        else:
+            is_mobile = None
 
         return NormalizedIpData(
             ip=ip_value,
             query=query or ip_value,
             resolved_from_domain=resolved_from_domain,
             version="IPv6" if version == "IPv6" else "IPv4",
-            continent=data.get("continent"),
-            country=data.get("country"),
-            country_code=data.get("countryCode") or data.get("country_code"),
-            region=data.get("region") or data.get("regionName"),
-            region_code=data.get("regionCode") or data.get("region_code"),
-            city=data.get("city"),
-            postal=data.get("postal_Code") or data.get("postal_code") or data.get("postal"),
+            continent=geo.get("continent") or data.get("continent"),
+            country=geo.get("country") or data.get("country"),
+            country_code=geo.get("countryCode") or geo.get("country_code") or data.get("countryCode") or data.get("country_code"),
+            region=geo.get("region") or geo.get("regionName") or data.get("region") or data.get("regionName"),
+            region_code=geo.get("regionCode") or geo.get("region_code") or data.get("regionCode") or data.get("region_code"),
+            city=geo.get("city") or data.get("city"),
+            postal=geo.get("postal_Code") or geo.get("postal_code") or geo.get("postal") or data.get("postal_Code") or data.get("postal_code") or data.get("postal"),
             latitude=lat,
             longitude=lon,
             timezone=tz_name,
             utc_offset=tz_offset,
             isp=conn.get("isp") or data.get("isp"),
-            org=conn.get("org") or data.get("org"),
+            org=conn.get("org") or conn.get("asn_org") or data.get("org"),
             asn=asn_str,
-            is_proxy=security.get("is_proxy") if "is_proxy" in security else security.get("proxy"),
-            is_hosting=security.get("is_hosting") if "is_hosting" in security else security.get("hosting"),
-            is_mobile=security.get("is_mobile") if "is_mobile" in security else security.get("mobile"),
+            is_proxy=is_proxy,
+            is_hosting=is_hosting,
+            is_mobile=is_mobile,
             provider="ipwho",
             cached=False,
         )
@@ -298,7 +358,10 @@ class IpService:
         async with httpx.AsyncClient(timeout=timeout) as client:
             if self.settings.ipwho_api_key.strip():
                 try:
-                    return await self._fetch_ipwho(client, target_ip, query, resolved_from_domain)
+                    ipwho_result = await self._fetch_ipwho(client, target_ip, query, resolved_from_domain)
+                    if not self._is_incomplete(ipwho_result):
+                        return ipwho_result
+                    # Fall back to ip-api.com if IPWho returned missing city/country or 0.0, 0.0 coords.
                 except (IpLookupError, httpx.HTTPError, ValueError):
                     # Gracefully fall back to ip-api.com if IPWho quota or service fails.
                     pass
@@ -317,7 +380,7 @@ class IpService:
 
         async with self._lock:
             cached = self._cache.get(resolved_ip)
-        if cached is not None:
+        if cached is not None and not self._is_incomplete(cached):
             return cached.model_copy(
                 update={
                     "query": clean_query,
@@ -332,8 +395,9 @@ class IpService:
             resolved_from_domain=resolved_from_domain,
         )
 
-        async with self._lock:
-            self._cache[resolved_ip] = result.model_copy(update={"cached": False})
+        if not self._is_incomplete(result):
+            async with self._lock:
+                self._cache[resolved_ip] = result.model_copy(update={"cached": False})
 
         return result
 

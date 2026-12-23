@@ -14,6 +14,22 @@ function MapFlyController({ lat, lon }: { lat: number; lon: number }) {
   const map = useMap();
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 100);
+
+    const handleResize = () => {
+      map.invalidateSize();
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [map]);
+
+  useEffect(() => {
     map.flyTo([lat, lon], 10, {
       duration: 1.4,
       easeLinearity: 0.25,
@@ -41,7 +57,7 @@ export function IpMap({ data }: IpMapProps) {
     "Approximate Location";
 
   return (
-    <div className="relative h-full min-h-[380px] overflow-hidden rounded-2xl border border-slate-800/90 bg-cyber-card shadow-xl lg:min-h-[460px]">
+    <div className="relative h-[460px] w-full overflow-hidden rounded-2xl border border-slate-800/90 bg-cyber-card shadow-xl">
       <div className="pointer-events-none absolute left-3 top-3 z-[400] flex items-center gap-2 rounded-lg border border-slate-800/90 bg-cyber-bg/85 px-3 py-1.5 text-xs backdrop-blur">
         <span className="h-2 w-2 rounded-full bg-emerald-400" />
         <span className="font-mono text-slate-200">
@@ -53,12 +69,11 @@ export function IpMap({ data }: IpMapProps) {
         center={[data.latitude, data.longitude]}
         zoom={10}
         scrollWheelZoom={true}
-        className="h-full min-h-[380px] w-full lg:min-h-[460px]"
+        className="h-full w-full"
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          subdomains="abcd"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           maxZoom={19}
         />
         <MapFlyController lat={data.latitude} lon={data.longitude} />

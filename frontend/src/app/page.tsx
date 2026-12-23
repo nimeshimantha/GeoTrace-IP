@@ -18,7 +18,7 @@ const IpMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full min-h-[380px] items-center justify-center rounded-2xl border border-slate-800 bg-cyber-card text-sm text-slate-400 lg:min-h-[460px]">
+      <div className="flex h-[460px] w-full items-center justify-center rounded-2xl border border-slate-800 bg-cyber-card text-sm text-slate-400">
         <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-400" />
         Loading interactive map...
       </div>
@@ -119,12 +119,12 @@ export default function HomePage() {
         )}
 
         {ipData ? (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <IpDetailsCard data={ipData} />
-            </div>
-            <div className="lg:col-span-7">
+          <div className="flex w-full flex-col gap-6">
+            <div className="w-full">
               <IpMap data={ipData} />
+            </div>
+            <div className="w-full">
+              <IpDetailsCard data={ipData} />
             </div>
           </div>
         ) : (

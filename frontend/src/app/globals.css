@@ -26,6 +26,10 @@
   z-index: 1;
 }
 
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+
 .leaflet-control-zoom {
   border: 1px solid #1e293b !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;

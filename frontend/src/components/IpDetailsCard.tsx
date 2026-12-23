@@ -143,7 +143,7 @@ export function IpDetailsCard({ data }: IpDetailsCardProps) {
       </div>
 
       {/* Details grid */}
-      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <DetailRow
           icon={<MapPin className="h-4 w-4" />}
           label="Location"
@@ -186,7 +186,7 @@ export function IpDetailsCard({ data }: IpDetailsCardProps) {
           }
           mono
         />
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-2">
           <DetailRow
             icon={<Compass className="h-4 w-4" />}
             label="Coordinates (Lat / Lon)"
