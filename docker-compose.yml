@@ -30,3 +30,13 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+
+  # Optional distributed cache (enable with: docker compose --profile redis up --build)
+  redis:
+    image: redis:7-alpine
+    container_name: geotrace-redis
+    profiles:
+      - redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped

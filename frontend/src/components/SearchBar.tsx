@@ -1,12 +1,13 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Layers, Loader2, LocateFixed, Search } from "lucide-react";
+import { FileSearch, Layers, Loader2, LocateFixed, Search } from "lucide-react";
 
 interface SearchBarProps {
   onSearch: (target: string) => void;
   onMyIp: () => void;
   onOpenBulk: () => void;
+  onOpenLogs: () => void;
   loading: boolean;
 }
 
@@ -14,6 +15,7 @@ export function SearchBar({
   onSearch,
   onMyIp,
   onOpenBulk,
+  onOpenLogs,
   loading,
 }: SearchBarProps) {
   const [value, setValue] = useState("");
@@ -73,6 +75,15 @@ export function SearchBar({
         >
           <Layers className="h-4 w-4 text-emerald-400" />
           <span>Bulk</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenLogs}
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-sm font-medium text-amber-300 transition hover:bg-amber-500/20 sm:flex-none"
+        >
+          <FileSearch className="h-4 w-4" />
+          <span>Logs</span>
         </button>
       </div>
     </form>

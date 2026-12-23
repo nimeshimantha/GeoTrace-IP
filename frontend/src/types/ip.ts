@@ -116,9 +116,69 @@ export interface HealthResponse {
   provider_chain: string[];
   abuseipdb_enabled: boolean;
   rate_limit: string;
+  cache_backend: string;
   cache_size: number;
   cache_max_size: number;
   cache_ttl_seconds: number;
+}
+
+export interface WatchlistCreateRequest {
+  target: string;
+  label?: string | null;
+  alert_threshold?: number;
+  webhook_url?: string | null;
+}
+
+export interface WatchlistItemResponse {
+  id: number;
+  target: string;
+  label: string | null;
+  alert_threshold: number;
+  webhook_url: string | null;
+  last_risk_score: number | null;
+  last_ports: number[];
+  last_vulns: string[];
+  last_checked_at: string | null;
+  created_at: string;
+}
+
+export interface AlertEventResponse {
+  id: number;
+  watchlist_id: number | null;
+  target: string;
+  severity: string;
+  summary: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface WatchlistScanResponse {
+  item: WatchlistItemResponse;
+  alerts_generated: AlertEventResponse[];
+  intel: FullIntelResponse | null;
+}
+
+export interface LogAttackerItem {
+  ip: string;
+  hit_count: number;
+  status_401: number;
+  status_403: number;
+  status_404: number;
+  status_429: number;
+  status_500: number;
+  suspicious_hits: number;
+  pattern: string;
+  risk_score: number;
+  risk_level: RiskLevel;
+  geo: NormalizedIpData | null;
+}
+
+export interface LogAnalysisResponse {
+  filename: string;
+  total_lines: number;
+  unique_public_ips: number;
+  suspicious_count: number;
+  attackers: LogAttackerItem[];
 }
 
 export interface ErrorResponse {

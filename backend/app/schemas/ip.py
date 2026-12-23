@@ -143,9 +143,69 @@ class HealthResponse(BaseModel):
     provider_chain: list[str] = Field(default_factory=list)
     abuseipdb_enabled: bool = False
     rate_limit: str = "30/minute"
+    cache_backend: str = "memory"
     cache_size: int
     cache_max_size: int
     cache_ttl_seconds: int
+
+
+class WatchlistCreateRequest(BaseModel):
+    target: str = Field(..., min_length=1, max_length=255)
+    label: Optional[str] = Field(default=None, max_length=120)
+    alert_threshold: int = Field(default=50, ge=0, le=100)
+    webhook_url: Optional[str] = Field(default=None, max_length=512)
+
+
+class WatchlistItemResponse(BaseModel):
+    id: int
+    target: str
+    label: Optional[str] = None
+    alert_threshold: int
+    webhook_url: Optional[str] = None
+    last_risk_score: Optional[int] = None
+    last_ports: list[int] = Field(default_factory=list)
+    last_vulns: list[str] = Field(default_factory=list)
+    last_checked_at: Optional[str] = None
+    created_at: str
+
+
+class AlertEventResponse(BaseModel):
+    id: int
+    watchlist_id: Optional[int] = None
+    target: str
+    severity: str
+    summary: str
+    details: dict[str, object] = Field(default_factory=dict)
+    created_at: str
+
+
+class WatchlistScanResponse(BaseModel):
+    item: WatchlistItemResponse
+    alerts_generated: list[AlertEventResponse] = Field(default_factory=list)
+    intel: Optional[FullIntelResponse] = None
+
+
+class LogAttackerItem(BaseModel):
+    ip: str
+    hit_count: int
+    status_401: int = 0
+    status_403: int = 0
+    status_404: int = 0
+    status_429: int = 0
+    status_500: int = 0
+    suspicious_hits: int = 0
+    pattern: str = "Normal Traffic"
+    risk_score: int = 0
+    risk_level: RiskLevel = "Low"
+    geo: Optional[NormalizedIpData] = None
+
+
+class LogAnalysisResponse(BaseModel):
+    filename: str
+    total_lines: int
+    unique_public_ips: int
+    suspicious_count: int
+    attackers: list[LogAttackerItem] = Field(default_factory=list)
 
 
 class ErrorResponse(BaseModel):

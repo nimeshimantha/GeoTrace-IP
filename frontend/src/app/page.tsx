@@ -9,9 +9,11 @@ import { Header } from "@/components/Header";
 import { HistoryChips } from "@/components/HistoryChips";
 import { IpDetailsCard } from "@/components/IpDetailsCard";
 import type { MapOrigin } from "@/components/IpMap";
+import { LogAnalyzerModal } from "@/components/LogAnalyzerModal";
 import { NetworkDiagnosticsPanel } from "@/components/NetworkDiagnosticsPanel";
 import { SearchBar } from "@/components/SearchBar";
 import { ThreatIntelPanel } from "@/components/ThreatIntelPanel";
+import { WatchlistPanel } from "@/components/WatchlistPanel";
 import { useIpHistory } from "@/hooks/useIpHistory";
 import { ApiError, fetchIntel, getHealth, getMyIp } from "@/lib/api";
 import type {
@@ -49,6 +51,7 @@ export default function HomePage() {
   const [intelLoading, setIntelLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [logsOpen, setLogsOpen] = useState(false);
 
   const { history, addEntry, removeEntry, clearHistory } = useIpHistory();
 
@@ -141,6 +144,7 @@ export default function HomePage() {
           onSearch={handleLookup}
           onMyIp={handleMyIp}
           onOpenBulk={() => setBulkOpen(true)}
+          onOpenLogs={() => setLogsOpen(true)}
           loading={loading}
         />
 
@@ -210,10 +214,15 @@ export default function HomePage() {
             )}
           </section>
         )}
+      <WatchlistPanel
+        onSelectTarget={(target) => {
+          void handleLookup(target);
+        }}
+      />
       </main>
 
       <footer className="border-t border-slate-800/70 py-4 text-center text-xs text-slate-500">
-        GeoTrace IP • 100% Free-Tier Threat Intelligence &amp; OSINT Platform
+        GeoTrace IP • 100% Free-Tier SOC, Threat Intelligence &amp; OSINT Platform
       </footer>
 
       <BulkLookupModal
@@ -223,6 +232,14 @@ export default function HomePage() {
           void handleLookup(ip);
         }}
         onPlotAll={(targets) => {
+          setPlottedTargets(targets);
+        }}
+      />
+
+      <LogAnalyzerModal
+        isOpen={logsOpen}
+        onClose={() => setLogsOpen(false)}
+        onPlotAttackers={(targets) => {
           setPlottedTargets(targets);
         }}
       />

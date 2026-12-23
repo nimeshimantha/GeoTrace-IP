@@ -14,8 +14,8 @@ class Settings(BaseSettings):
         populate_by_name=True,
     )
 
-    app_name: str = "GeoTrace IP Threat Intelligence API"
-    app_version: str = "2.0.0"
+    app_name: str = "GeoTrace IP SOC & Threat Intelligence API"
+    app_version: str = "3.0.0"
 
     ipwho_api_key: str = Field(default="", validation_alias="IPWHO_API_KEY")
     abuseipdb_api_key: str = Field(default="", validation_alias="ABUSEIPDB_API_KEY")
@@ -24,6 +24,20 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ALLOWED_ORIGINS", "CORS_ORIGINS"),
     )
     rate_limit: str = Field(default="30/minute", validation_alias="RATE_LIMIT")
+
+    database_url: str = Field(
+        default="sqlite:///./geotrace.db",
+        validation_alias="DATABASE_URL",
+    )
+    redis_url: str = Field(default="", validation_alias="REDIS_URL")
+    watchlist_interval_minutes: int = Field(
+        default=60,
+        ge=1,
+        le=1440,
+        validation_alias="WATCHLIST_INTERVAL_MINUTES",
+    )
+    alert_webhook_url: str = Field(default="", validation_alias="ALERT_WEBHOOK_URL")
+    log_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
 
     cache_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
     cache_max_size: int = Field(default=1024, ge=32, le=10000)

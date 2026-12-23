@@ -8,14 +8,17 @@ import {
   Compass,
   Copy,
   Download,
+  FileCode2,
   Globe,
+  Loader2,
   MapPin,
   Network,
   Server,
   ShieldAlert,
   Smartphone,
 } from "lucide-react";
-import { downloadIpJson } from "@/lib/export";
+import { fetchStixBundle } from "@/lib/api";
+import { downloadIpJson, downloadJson } from "@/lib/export";
 import type { NormalizedIpData } from "@/types/ip";
 
 interface IpDetailsCardProps {
@@ -51,6 +54,20 @@ function DetailRow({ icon, label, value, mono = false }: DetailRowProps) {
 
 export function IpDetailsCard({ data }: IpDetailsCardProps) {
   const [copiedKey, setCopiedKey] = useState<"ip" | "json" | null>(null);
+  const [stixLoading, setStixLoading] = useState(false);
+
+  const handleExportStix = async () => {
+    setStixLoading(true);
+    try {
+      const bundle = await fetchStixBundle(data.ip);
+      const safeIp = data.ip.replace(/[^a-zA-Z0-9._-]/g, "_");
+      downloadJson(bundle, `geotrace-${safeIp}.stix.json`);
+    } catch {
+      // Errors are surfaced cleanly by retrying or checking API status.
+    } finally {
+      setStixLoading(false);
+    }
+  };
 
   const copyText = async (text: string, key: "ip" | "json") => {
     try {
@@ -138,6 +155,21 @@ export function IpDetailsCard({ data }: IpDetailsCardProps) {
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleExportStix()}
+            disabled={stixLoading}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20 disabled:opacity-50"
+            title="Export STIX 2.1 threat intelligence bundle"
+          >
+            {stixLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileCode2 className="h-3.5 w-3.5" />
+            )}
+            <span>Export STIX 2.1</span>
           </button>
         </div>
       </div>
