@@ -19,15 +19,15 @@
   background-size: 32px 32px;
 }
 
-/* Leaflet dark-mode overrides */
+/* Leaflet dark-mode / cyber radar overrides */
 .leaflet-container {
-  background: #070d14 !important;
+  background: #030712 !important;
   font-family: var(--font-inter), system-ui, sans-serif !important;
   z-index: 1;
 }
 
 .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+  filter: grayscale(100%) invert(100%) contrast(120%) brightness(85%) sepia(100%) hue-rotate(120deg) saturate(180%);
 }
 
 .leaflet-control-zoom {

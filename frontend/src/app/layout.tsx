@@ -24,8 +24,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="min-h-screen bg-cyber-bg bg-cyber-grid font-sans text-slate-200 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+    <html
+      lang="en"
+      className={`${inter.variable} ${jetbrainsMono.variable} dark`}
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-screen bg-cyber-bg bg-cyber-grid font-sans text-slate-200 antialiased selection:bg-emerald-500/30 selection:text-emerald-200"
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>
